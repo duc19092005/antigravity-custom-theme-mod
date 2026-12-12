@@ -192,11 +192,15 @@ pub fn filter_antigravity_pages(targets: Vec<CdpTarget>) -> Vec<CdpTarget> {
             {
                 return false;
             }
-            // Strictly attach only to Antigravity UI (`https://127.0.0.1:` or workbench/launchpad),
-            // never to user localhost dev servers (`http://127.0.0.1:8787/`, etc.).
+            // Strictly attach only to Antigravity UI (`https://127.0.0.1:`, workbench/launchpad,
+            // or Antigravity 2.40+ local HTTP UI), never to user localhost dev servers (`http://127.0.0.1:8787/`, etc.).
             t.url.starts_with("https://127.0.0.1:")
                 || t.url.contains("workbench")
                 || t.url.contains("launchpad")
+                || (t.url.starts_with("http://127.0.0.1:")
+                    && (t.title == "Antigravity"
+                        || t.title.ends_with(" - Antigravity")
+                        || (t.url.contains("/c/") && t.url.contains("project="))))
         })
         .collect()
 }
@@ -409,11 +413,18 @@ mod tests {
                 url: "vscode-file://vscode-app/workbench.html".into(),
                 web_socket_debugger_url: "ws://127.0.0.1:9000/devtools/page/5".into(),
             },
+            CdpTarget {
+                id: "6".into(),
+                target_type: "page".into(),
+                title: "Session - mod giao dien antigravity - Antigravity".into(),
+                url: "http://127.0.0.1:63574/c/70e2320d-554e-45f9-80e3-13eccbdcfa59?project=6d97b2e0".into(),
+                web_socket_debugger_url: "ws://127.0.0.1:9000/devtools/page/6".into(),
+            },
         ];
 
         let filtered = filter_antigravity_pages(targets);
         let ids: Vec<&str> = filtered.iter().map(|t| t.id.as_str()).collect();
-        assert_eq!(ids, vec!["1", "5"]);
+        assert_eq!(ids, vec!["1", "5", "6"]);
     }
 
     #[test]
