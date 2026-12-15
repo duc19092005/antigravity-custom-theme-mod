@@ -8,6 +8,9 @@ daemon.pid
 theme_config.json
 silent-start.vbs
 TAWA_MOD_NOTES.md
+AGENTS.md
+DECISIONS.md
+PROGRESS.md
 
 # Private user media uploads (keep only the sample task-completion voice)
 themes/user_media/*
