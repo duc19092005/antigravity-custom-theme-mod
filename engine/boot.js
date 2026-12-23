@@ -284,7 +284,7 @@ window.__AGY_LAZY_BOOT__ = function(ctx, forceReplay = false) {
           <div style="margin-bottom:6px"><span class="agy-hud-title" data-stagger="26">XÁC MINH DANH TÍNH</span></div>
           <div class="agy-hud-subtitle" data-stagger="14">IDENTITY VERIFICATION</div>
           <div class="agy-id-table">
-            <div class="agy-id-row"><span>TÊN TRUY CẬP / OPERATOR</span><span>SENSEI</span></div>
+            <div class="agy-id-row"><span>TÊN TRUY CẬP / OPERATOR</span><span>COSMIC</span></div>
             <div class="agy-id-row"><span>MÃ ĐỊNH DANH / UID</span><span>0042</span></div>
             <div class="agy-id-row"><span>CẤP QUYỀN / LEVEL</span><span>∞</span></div>
           </div>
@@ -348,7 +348,7 @@ window.__AGY_LAZY_BOOT__ = function(ctx, forceReplay = false) {
             <img src="${iconColorUrl}" alt="Antigravity" />
           </div>
           <div class="agy-dot-grid-small agy-welcome-reveal" style="margin-bottom:8px;animation-delay:460ms">A N T I G R A V I T Y</div>
-          <div class="agy-hud-hint agy-welcome-reveal" style="color:#a1a1aa;letter-spacing:0.2em;animation-delay:540ms">CHÀO MỪNG SENSEI • SESSION READY</div>
+          <div class="agy-hud-hint agy-welcome-reveal" style="color:#a1a1aa;letter-spacing:0.2em;animation-delay:540ms">CHÀO MỪNG COSMIC • SESSION READY</div>
         </div>
       </div>
 
@@ -493,7 +493,7 @@ window.__AGY_LAZY_BOOT__ = function(ctx, forceReplay = false) {
         ['[ 03 / 06 ] ACCESS VECTOR', 'SYNCHRONIZING NEURAL CORE', 58],
         ['[ 04 / 06 ] PERMISSION STREAM', 'STREAMING CLEARANCE KEYS', 74],
         ['[ 05 / 06 ] VERIFY', 'PERMISSION AUTHORIZED', 90],
-        ['[ 06 / 06 ] WELCOME', 'SENSEI SESSION ACTIVE', 100]
+        ['[ 06 / 06 ] WELCOME', 'COSMIC SESSION ACTIVE', 100]
       ];
       stepLabel.textContent = meta[idx][0];
       statusBottom.textContent = meta[idx][1];

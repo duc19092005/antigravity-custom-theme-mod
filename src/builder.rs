@@ -198,7 +198,16 @@ pub fn build_payload(opts: &BuildOptions) -> Result<BuildReport> {
         resolved_themes.insert(name.clone(), Value::Object(copied));
     }
 
-    let engine_src = fs::read_to_string(&opts.engine_path)?;
+    let engine_dir = opts.engine_path.parent().unwrap_or_else(|| Path::new("."));
+    let mut engine_src = String::new();
+    for rel in ["core/light_mode.js", "core/liquid_glass.js"] {
+        let p = engine_dir.join(rel);
+        if p.is_file() {
+            engine_src.push_str(&fs::read_to_string(&p)?);
+            engine_src.push('\n');
+        }
+    }
+    engine_src.push_str(&fs::read_to_string(&opts.engine_path)?);
     let matches = engine_src.matches(PLACEHOLDER).count();
     if matches != 1 {
         return Err(format!(
@@ -217,15 +226,33 @@ pub fn build_payload(opts: &BuildOptions) -> Result<BuildReport> {
         compiled = compiled.replacen(BOOT_ASSETS_PLACEHOLDER, &boot_json, 1);
     }
 
-    let engine_dir = opts.engine_path.parent().unwrap_or_else(|| Path::new("."));
     let out_dir = opts.out_path.parent().unwrap_or_else(|| Path::new("."));
     let mut compacted_lazy: Vec<(PathBuf, String)> = Vec::new();
     let mut ver_hasher = Md5::new();
     for mod_name in LAZY_MODULES {
         let src_path = engine_dir.join(mod_name);
         if src_path.is_file() {
-            let mod_src = fs::read_to_string(&src_path)?;
-            let compacted = compact_js(&mod_src);
+            let mut combined = String::new();
+            // Bundle modular engine/studio/* parts into a single dist/studio.js (0 extra HTTP roundtrips)
+            if *mod_name == "studio.js" {
+                for part in [
+                    "studio/i18n.js",
+                    "studio/styles.js",
+                    "studio/widgets.js",
+                    "studio/tabs/background.js",
+                    "studio/tabs/interface.js",
+                    "studio/tabs/audio.js",
+                    "studio/tabs/backup.js",
+                ] {
+                    let p = engine_dir.join(part);
+                    if p.is_file() {
+                        combined.push_str(&fs::read_to_string(&p)?);
+                        combined.push('\n');
+                    }
+                }
+            }
+            combined.push_str(&fs::read_to_string(&src_path)?);
+            let compacted = compact_js(&combined);
             ver_hasher.update(compacted.as_bytes());
             compacted_lazy.push((out_dir.join(mod_name), compacted));
         }
@@ -330,12 +357,7 @@ mod tests {
 
         assert_eq!(
             report.theme_names,
-            vec![
-                "Gemini-chan Live",
-                "Furina Live",
-                "WLOP Cosmic",
-                "Midnight Obsidian"
-            ]
+            vec!["Cosmic Black Hole", "WLOP Cosmic", "Midnight Obsidian"]
         );
         assert!(
             report.size_bytes < 120_000,
@@ -369,11 +391,10 @@ mod tests {
         assert!(!compiled.contains("data:font/woff2;base64,"));
         assert!(compiled.contains("assets/fonts/mali-500-vi.woff2"));
         assert!(compiled.contains("assets/wlop_cosmic_2k.webp"));
-        assert!(compiled.contains("assets/wallpapergeminichan.mp4"));
-        assert!(compiled.contains("assets/voice/tawa_voice1.mp3"));
+        assert!(compiled.contains("assets/cosmic-blackhole.mp4"));
 
         let summaries = list_themes(&paths.themes_json).unwrap();
-        assert_eq!(summaries.len(), 4);
+        assert_eq!(summaries.len(), 3);
     }
 
     #[test]

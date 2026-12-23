@@ -232,10 +232,11 @@ fn run_session_loop(
         Ok(id)
     };
 
-    let inject_full = |ws: &mut WsClient,
-                       next_id: &mut u64,
-                       doc_script_id: &mut Option<String>,
-                       pending_doc_script_call_id: &mut Option<u64>|
+    let inject_script = |ws: &mut WsClient,
+                         next_id: &mut u64,
+                         doc_script_id: &mut Option<String>,
+                         pending_doc_script_call_id: &mut Option<u64>,
+                         eval_now: bool|
      -> Result<()> {
         let Some(src) =
             build_injected_source(paths, md5_cache, media_port, missing_logged, echo_stdout)
@@ -257,15 +258,15 @@ fn run_session_loop(
             json!({ "source": &src }),
         )?;
         *pending_doc_script_call_id = Some(reg_id);
-
-        send_cdp(
-            ws,
-            next_id,
-            "Runtime.evaluate",
-            json!({ "expression": &src, "awaitPromise": false }),
-        )?;
-        drop(src);
-        trim_working_set();
+        if eval_now {
+            send_cdp(
+                ws,
+                next_id,
+                "Runtime.evaluate",
+                json!({ "expression": &src, "awaitPromise": false }),
+            )?;
+            trim_working_set();
+        }
         Ok(())
     };
 
@@ -287,11 +288,12 @@ fn run_session_loop(
         "Runtime.addBinding",
         json!({ "name": "agySaveThemeConfig" }),
     );
-    if let Err(e) = inject_full(
+    if let Err(e) = inject_script(
         &mut ws,
         &mut next_id,
         &mut doc_script_id,
         &mut pending_doc_script_call_id,
+        true,
     ) {
         append_log(
             &paths.log_file,
@@ -311,11 +313,12 @@ fn run_session_loop(
         loop {
             match rx.try_recv() {
                 Ok(SessionCmd::Reinject) => {
-                    if inject_full(
+                    if inject_script(
                         &mut ws,
                         &mut next_id,
                         &mut doc_script_id,
                         &mut pending_doc_script_call_id,
+                        true,
                     )
                     .is_err()
                     {
@@ -386,6 +389,13 @@ fn run_session_loop(
                                             }
                                         }
                                     }
+                                    let _ = inject_script(
+                                        &mut ws,
+                                        &mut next_id,
+                                        &mut doc_script_id,
+                                        &mut pending_doc_script_call_id,
+                                        false,
+                                    );
                                     trim_working_set();
                                 }
                                 Err(e) => append_log(
@@ -409,11 +419,12 @@ fn run_session_loop(
                             .map(Value::is_null)
                             .unwrap_or(true);
                     if is_top_frame
-                        && inject_full(
+                        && inject_script(
                             &mut ws,
                             &mut next_id,
                             &mut doc_script_id,
                             &mut pending_doc_script_call_id,
+                            true,
                         )
                         .is_err()
                     {

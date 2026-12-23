@@ -105,12 +105,7 @@ fn cli_help_version_and_themes_list() {
         .expect("run agy-theme themes");
     assert!(themes_out.status.success());
     let themes_text = String::from_utf8_lossy(&themes_out.stdout);
-    for expected in [
-        "Gemini-chan Live",
-        "Furina Live",
-        "WLOP Cosmic",
-        "Midnight Obsidian",
-    ] {
+    for expected in ["Cosmic Black Hole", "WLOP Cosmic", "Midnight Obsidian"] {
         assert!(
             themes_text.contains(expected),
             "Missing theme preset '{expected}' in output:\n{themes_text}"
@@ -153,9 +148,8 @@ fn cli_build_lazy_http_payload_and_syntax_check() {
 
     for rel_asset in [
         "assets/wlop_cosmic_2k.webp",
-        "assets/wallpapergeminichan.mp4",
-        "assets/furina-bg.mp4",
-        "assets/voice/tawa_voice1.mp3",
+        "assets/cosmic-blackhole.mp4",
+        "assets/cosmic-blackhole-poster.webp",
     ] {
         assert!(
             compiled.contains(rel_asset),
