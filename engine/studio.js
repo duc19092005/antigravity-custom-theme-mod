@@ -5,11 +5,11 @@ window.__AGY_LAZY_STUDIO__ = function(ctx) {
     STORAGE_THEME, STORAGE_BUBBLE, STORAGE_INPUT, STORAGE_DIMMING,
     STORAGE_WP_ENABLED, STORAGE_WP_MODE, STORAGE_CUSTOM_WP, STORAGE_CUSTOM_VIDEO,
     STORAGE_TASK_VOICE_ENABLED, STORAGE_TASK_VOICE_VOL, STORAGE_CUSTOM_GREETINGS,
-    STORAGE_USER_AVATAR, STORAGE_AGENT_AVATAR, STORAGE_GLASS_BLUR, STORAGE_LIQUID_GLASS,
+    STORAGE_USER_AVATAR, STORAGE_AGENT_AVATAR, STORAGE_GLASS_BLUR, STORAGE_LIQUID_GLASS, STORAGE_AUTO_TINT,
     STORAGE_AVATAR_SIZE, STORAGE_AVATAR_RADIUS, STORAGE_BOOT_INTRO,
     STORAGE_SKETCH_REVEAL, STORAGE_TAWA_GREETING,
     escapeHtml, canonicalMediaKey, isSameMediaUrl, getMediaLibrary,
-    removeSavedMediaFromStore, getState, applyTheme, triggerSketchBloomReveal, isHostLightMode
+    removeSavedMediaFromStore, getState, applyTheme, triggerSketchBloomReveal, prepareRevealVeil, isHostLightMode
   } = ctx;
 
   const DICT = window.__AGY_STUDIO_I18N__ || {};
@@ -20,7 +20,7 @@ window.__AGY_LAZY_STUDIO__ = function(ctx) {
   const LANG_KEY = 'antigravity_studio_lang';
   const resetKeys = [
     STORAGE_CUSTOM_WP, STORAGE_CUSTOM_VIDEO, STORAGE_WP_MODE, STORAGE_USER_AVATAR,
-    STORAGE_AGENT_AVATAR, STORAGE_GLASS_BLUR, STORAGE_LIQUID_GLASS, STORAGE_AVATAR_SIZE,
+    STORAGE_AGENT_AVATAR, STORAGE_GLASS_BLUR, STORAGE_LIQUID_GLASS, STORAGE_AUTO_TINT, STORAGE_AVATAR_SIZE,
     STORAGE_AVATAR_RADIUS, STORAGE_THEME, STORAGE_BUBBLE, STORAGE_INPUT, STORAGE_DIMMING,
     STORAGE_WP_ENABLED, STORAGE_BOOT_INTRO, STORAGE_SKETCH_REVEAL, STORAGE_TAWA_GREETING,
     STORAGE_TASK_VOICE_ENABLED, STORAGE_TASK_VOICE_VOL, STORAGE_CUSTOM_GREETINGS
@@ -29,7 +29,7 @@ window.__AGY_LAZY_STUDIO__ = function(ctx) {
     'themeName', 'bubbleName', 'inputStyle', 'dimming', 'wpEnabled', 'wpMode',
     'customWp', 'customVideo', 'savedImages', 'savedVideos', 'taskVoices',
     'taskVoiceEnabled', 'taskVoiceVol', 'customGreetings', 'userAvatar',
-    'agentAvatar', 'glassBlur', 'liquidGlass', 'avatarSize', 'avatarRadius',
+    'agentAvatar', 'glassBlur', 'liquidGlass', 'autoTint', 'avatarSize', 'avatarRadius',
     'bootIntro', 'sketchReveal', 'tawaGreeting'
   ];
 
@@ -44,14 +44,33 @@ window.__AGY_LAZY_STUDIO__ = function(ctx) {
     if (!getState().sketchReveal) return;
     const el = document.getElementById(kind === 'video' ? 'agy-live-bg-video' : 'agy-live-bg-img');
     if (!el) return;
-    const run = () => triggerSketchBloomReveal(false);
-    if (kind === 'video' ? el.readyState >= 2 : el.complete) run();
-    else el.addEventListener(kind === 'video' ? 'loadeddata' : 'load', run, { once: true });
+    const expected = el.getAttribute('data-src') || '';
+    if (!expected) {
+      window.__AGY_REVEAL_PENDING__ = false;
+      triggerSketchBloomReveal(true);
+      return;
+    }
+    let fired = false;
+    const run = () => {
+      if (fired || el.getAttribute('data-src') !== expected) return;
+      fired = true;
+      requestAnimationFrame(() => {
+        if (el.getAttribute('data-src') === expected) triggerSketchBloomReveal(false);
+      });
+    };
+    setTimeout(() => { if (!fired) { window.__AGY_REVEAL_PENDING__ = false; triggerSketchBloomReveal(true); } }, 2500);
+    if (kind === 'video') {
+      if (el.readyState >= 2 && el.videoWidth > 0) run();
+      else el.addEventListener('loadeddata', run, { once: true });
+    } else {
+      if (el.complete && el.naturalWidth > 0 && el.src === expected) run();
+      else el.addEventListener('load', run, { once: true });
+    }
   }
 
   function hideForPreview() {
     const bd = document.getElementById('agy-custom-theme-modal-backdrop');
-    if (bd) bd.style.display = 'none';
+    if (bd) bd.classList.remove('open');
     if (document.querySelector('.settings-modal-container')) {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true, cancelable: true }));
     }
@@ -60,6 +79,7 @@ window.__AGY_LAZY_STUDIO__ = function(ctx) {
   function openModal() {
     if (typeof ensureStyles === 'function') ensureStyles();
     let bd = document.getElementById('agy-custom-theme-modal-backdrop');
+    const closeModal = () => { if (bd) bd.classList.remove('open'); };
     if (!bd) {
       bd = document.createElement('div');
       bd.id = 'agy-custom-theme-modal-backdrop';
@@ -82,16 +102,18 @@ window.__AGY_LAZY_STUDIO__ = function(ctx) {
           <div id="agy-theme-modal-body" style="flex:1;min-height:0;min-width:0;overflow:hidden"></div>
         </div>`;
       document.body.appendChild(bd);
-      bd.addEventListener('click', (e) => { if (e.target === bd) bd.style.display = 'none'; });
-      bd.querySelector('#agy-theme-modal-close-btn').addEventListener('click', () => { bd.style.display = 'none'; });
-      try { window.__AGY_MODAL_AC__?.abort(); } catch (e) {}
-      window.__AGY_MODAL_AC__ = new AbortController();
-      window.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && bd.style.display !== 'none') bd.style.display = 'none';
-      }, { signal: window.__AGY_MODAL_AC__.signal });
     }
+    bd.onclick = (e) => { if (e.target === bd) closeModal(); };
+    const closeBtn = bd.querySelector('#agy-theme-modal-close-btn');
+    if (closeBtn) closeBtn.onclick = closeModal;
+    try { window.__AGY_MODAL_AC__?.abort(); } catch (e) {}
+    window.__AGY_MODAL_AC__ = new AbortController();
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && bd.classList.contains('open')) closeModal();
+    }, { signal: window.__AGY_MODAL_AC__.signal });
     bd.style.display = 'flex';
     mountStudio(bd);
+    requestAnimationFrame(() => bd.classList.add('open'));
   }
 
   function mountStudio(bd) {
@@ -99,6 +121,8 @@ window.__AGY_LAZY_STUDIO__ = function(ctx) {
     let lastRenderedTab = '';
     const tabsEl = bd.querySelector('#agy-studio-tabs');
     const body = bd.querySelector('#agy-theme-modal-body');
+    let cachedHostPrimary = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim();
+    let lastLightHost = isHostLightMode();
 
     function syncDialogGlass() {
       const dlg = bd.querySelector('#agy-custom-theme-modal-dialog');
@@ -107,13 +131,30 @@ window.__AGY_LAZY_STUDIO__ = function(ctx) {
       const th = THEMES[st.themeName] || THEMES[DEFAULT_THEME_KEY] || {};
       const on = Boolean(st.wpEnabled && st.liquidGlass);
       const isLightHost = isHostLightMode();
-      const hostPrimary = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim();
+      if (isLightHost !== lastLightHost) {
+        lastLightHost = isLightHost;
+        cachedHostPrimary = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim();
+      }
+      const pal = st.wpEnabled && st.autoTint ? window.__AGY_ACTIVE_PALETTE__ : null;
+      const hostPrimary = cachedHostPrimary;
+      const accent = pal
+        ? (isLightHost ? pal.lightAccHex : pal.accHex)
+        : (isLightHost && hostPrimary ? hostPrimary : (th.primary || hostPrimary || '#a78bfa'));
       bd.classList.toggle('agy-lg-bd', on);
       dlg.classList.toggle('agy-lg', on);
       dlg.classList.toggle('agy-light', Boolean(th.isLight || isLightHost));
       dlg.style.setProperty('--agy-lg-blur', `${Math.max(0, Math.min(24, st.glassBlur || 0))}px`);
-      dlg.style.setProperty('--agy-accent', isLightHost && hostPrimary ? hostPrimary : (th.primary || hostPrimary || '#a78bfa'));
+      dlg.style.setProperty('--agy-accent', accent);
+      const sw = bd.querySelector('#agy-auto-swatches');
+      if (sw) {
+        if (pal) {
+          sw.innerHTML = `<span class="agy-dot" style="background:${pal.darkHex}"></span><span class="agy-dot" style="background:${pal.surfHex}"></span><span class="agy-dot" style="background:${isLightHost ? pal.lightAccHex : pal.accHex}"></span><span>${escapeHtml(t('paletteAuto'))}</span>`;
+        } else {
+          sw.innerHTML = `<span class="agy-dot" style="background:${accent}"></span><span>${escapeHtml(t('paletteOff'))}</span>`;
+        }
+      }
     }
+    window.__AGY_SYNC_STUDIO_TINT__ = syncDialogGlass;
 
     function syncBadge() {
       syncDialogGlass();
@@ -175,7 +216,7 @@ window.__AGY_LAZY_STUDIO__ = function(ctx) {
       render();
     }
 
-    const tabCtx = { body, t, tip, row, card, syncBadge, syncDialogGlass, deleteMedia, hideForPreview, revealWhenReady, render, resetKeys, importKeys, ctx, W };
+    const tabCtx = { body, t, tip, row, card, syncBadge, syncDialogGlass, deleteMedia, hideForPreview, revealWhenReady, prepareRevealVeil, render, resetKeys, importKeys, ctx, W };
 
     function render() {
       syncBadge();

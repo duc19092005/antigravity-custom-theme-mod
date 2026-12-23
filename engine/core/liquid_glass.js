@@ -1,7 +1,7 @@
 // Apple Liquid Glass CSS generator (navigation & controls only, never on content scrollers).
 window.__AGY_CORE_LIQUID_GLASS__ = function buildLiquidGlassCss({ isLight, overlayRgb, effectiveBlurPx }) {
-  const lgTint = isLight ? 'rgba(255, 255, 255, 0.34)' : `rgba(${overlayRgb}, 0.24)`;
-  const lgCtrlBg = isLight ? 'rgba(255, 255, 255, 0.42)' : 'rgba(18, 22, 34, 0.34)';
+  const lgTint = isLight ? `rgba(${overlayRgb}, 0.46)` : `rgba(${overlayRgb}, 0.38)`;
+  const lgCtrlBg = isLight ? 'rgba(255, 255, 255, 0.52)' : `rgba(${overlayRgb}, 0.52)`;
   const lgBorder = isLight ? 'rgba(255, 255, 255, 0.65)' : 'rgba(255, 255, 255, 0.18)';
   const lgSpec = isLight
     ? 'inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -1px 0 rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.12)'
@@ -67,8 +67,8 @@ window.__AGY_CORE_LIQUID_GLASS__ = function buildLiquidGlassCss({ isLight, overl
     [role="listbox"],
     .agy-shell [role="menu"],
     .agy-shell [role="listbox"] {
-      background: ${isLight ? 'rgba(255, 255, 255, 0.58)' : 'rgba(14, 18, 30, 0.56)'} !important;
-      background-color: ${isLight ? 'rgba(255, 255, 255, 0.58)' : 'rgba(14, 18, 30, 0.56)'} !important;
+      background: ${isLight ? 'rgba(255, 255, 255, 0.62)' : `rgba(${overlayRgb}, 0.64)`} !important;
+      background-color: ${isLight ? 'rgba(255, 255, 255, 0.62)' : `rgba(${overlayRgb}, 0.64)`} !important;
       border: 1px solid ${lgBorder} !important;
       border-radius: 12px !important;
       backdrop-filter: ${bfVal} !important;

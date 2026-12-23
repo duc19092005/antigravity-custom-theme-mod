@@ -81,7 +81,7 @@ window.__AGY_LAZY_REVEAL__ = function(ctx, instant = false) {
       const srcH = mediaEl.videoHeight || mediaEl.naturalHeight || 0;
       if (srcW > 0 && srcH > 0) {
         const viewAspect = Math.max(0.4, Math.min(3.5, targetW / Math.max(1, targetH)));
-        const w = 920;
+        const w = 600;
         const h = Math.max(240, Math.round(w / viewAspect));
         const off = document.createElement('canvas');
         off.width = w;
@@ -441,21 +441,8 @@ window.__AGY_LAZY_REVEAL__ = function(ctx, instant = false) {
     return strokes;
   }
 
-  function createBloomSeeds() {
-    const baseRegions = [
-      [54, 42], [26, 28], [74, 66], [24, 72],
-      [76, 26], [46, 74], [16, 46], [84, 48]
-    ];
-    return baseRegions.map(([bx, by], idx) => ({
-      x: Math.max(10, Math.min(90, bx + (Math.random() - 0.5) * 14)),
-      y: Math.max(10, Math.min(90, by + (Math.random() - 0.5) * 14)),
-      delay: idx === 0 ? 0 : idx < 3 ? 0.1 + idx * 0.1 : 0.28 + (idx - 3) * 0.08,
-      speed: 0.95 + Math.random() * 0.2
-    }));
-  }
-
   function triggerSketchBloomReveal(instant = false) {
-    clearRevealRaf();
+    clearRevealRaf(!instant);
     const st = getState();
     const layer = document.getElementById('agy-live-bg-layer');
     const mediaWrap = document.getElementById('agy-live-media-wrap');
@@ -494,33 +481,41 @@ window.__AGY_LAZY_REVEAL__ = function(ctx, instant = false) {
     const shell = findActiveShell();
     if (shell) shell.classList.add('agy-revealing');
     layer.classList.remove('agy-bg-hidden');
-    layer.style.background = '#06080e';
+    layer.style.background = 'transparent';
+    const alreadyVeiled = canvas.style.display === 'block' && canvas.style.opacity === '1';
     canvas.style.display = 'block';
-    const rect = (shell || layer).getBoundingClientRect();
+    if (!alreadyVeiled) {
+      canvas.style.opacity = '0';
+      canvas.style.transition = 'opacity 0.14s ease-out';
+      requestAnimationFrame(() => { if (canvas.style.display === 'block') canvas.style.opacity = '1'; });
+    }
     const dpr = Math.min(1.25, window.devicePixelRatio || 1);
-    const cw = Math.max(320, Math.round((rect.width || window.innerWidth) * dpr));
-    const ch = Math.max(240, Math.round((rect.height || window.innerHeight) * dpr));
+    const viewW = window.innerWidth || 1280;
+    const viewH = window.innerHeight || 720;
+    const cw = Math.max(320, Math.round(viewW * dpr));
+    const ch = Math.max(240, Math.round(viewH * dpr));
     if (canvas.width !== cw || canvas.height !== ch) {
       canvas.width = cw;
       canvas.height = ch;
     }
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
+    ctx.fillStyle = '#080a12';
+    ctx.fillRect(0, 0, cw, ch);
 
     // Pick live frame or static image for contour extraction with exact cover-crop matching
     const activeMedia = (isVideoMode && videoEl && videoEl.readyState >= 2)
       ? videoEl
       : (imgEl && imgEl.complete && imgEl.naturalWidth > 0 ? imgEl : null);
-    const objPos = activeMedia ? (getComputedStyle(activeMedia).objectPosition || '50% 50%') : '50% 50%';
-    let strokes = activeMedia ? extractStrokesJS(activeMedia, rect.width || window.innerWidth, rect.height || window.innerHeight, objPos, 1380) : extractStrokesJS({});
-    const seeds = createBloomSeeds();
+    const objPos = activeMedia ? (activeMedia.style.objectPosition || '50% 50%') : '50% 50%';
+    let strokes = activeMedia ? extractStrokesJS(activeMedia, viewW, viewH, objPos, 560) : extractStrokesJS({});
 
     let cacheCanvas = document.createElement('canvas');
     cacheCanvas.width = cw;
     cacheCanvas.height = ch;
     let cacheCtx = cacheCanvas.getContext('2d');
     if (cacheCtx) {
-      cacheCtx.fillStyle = '#06080e';
+      cacheCtx.fillStyle = '#080a12';
       cacheCtx.fillRect(0, 0, cw, ch);
       cacheCtx.lineCap = 'round';
       cacheCtx.lineJoin = 'round';
@@ -528,7 +523,7 @@ window.__AGY_LAZY_REVEAL__ = function(ctx, instant = false) {
     let drawnSettled = 0;
     let fullCacheReady = false;
 
-    window.__AGY_REVEAL_CLEANUP__ = () => {
+    window.__AGY_REVEAL_CLEANUP__ = (keepCanvas = false) => {
       strokes = null;
       if (cacheCanvas) {
         cacheCanvas.width = 0;
@@ -536,7 +531,7 @@ window.__AGY_LAZY_REVEAL__ = function(ctx, instant = false) {
         cacheCanvas = null;
         cacheCtx = null;
       }
-      if (canvas) {
+      if (canvas && !keepCanvas) {
         canvas.width = 0;
         canvas.height = 0;
         canvas.style.display = 'none';
@@ -549,16 +544,16 @@ window.__AGY_LAZY_REVEAL__ = function(ctx, instant = false) {
       videoEl.play().catch(() => {});
     }
 
-    const sketchDur = 2100;
-    const bloomDur = 2150;
+    const sketchDur = 680;
+    const bloomDur = 620;
     const start = performance.now();
 
     function strokeOnePath(targetCtx, pts, wFactor, isFresh) {
       if (!pts || pts.length < 4) return;
       const vertCount = pts.length >> 1;
-      const alpha = isFresh ? 0.96 : (0.48 + 0.40 * wFactor);
-      targetCtx.strokeStyle = isFresh ? `rgba(255, 255, 255, ${alpha})` : `rgba(232, 239, 252, ${alpha.toFixed(2)})`;
-      targetCtx.lineWidth = (0.64 + 0.78 * wFactor) * dpr;
+      const alpha = isFresh ? 0.78 : (0.28 + 0.34 * wFactor);
+      targetCtx.strokeStyle = isFresh ? `rgba(255, 255, 255, ${alpha})` : `rgba(226, 236, 252, ${alpha.toFixed(2)})`;
+      targetCtx.lineWidth = (0.55 + 0.62 * wFactor) * dpr;
       targetCtx.beginPath();
       targetCtx.moveTo(pts[0] * cw, pts[1] * ch);
       if (vertCount === 2) {
@@ -632,59 +627,42 @@ window.__AGY_LAZY_REVEAL__ = function(ctx, instant = false) {
       ctx.restore();
     }
 
-    function applySeedBloom(bp) {
-      const diag = Math.hypot(cw, ch);
-      ctx.save();
-      ctx.globalCompositeOperation = 'destination-out';
-      for (let i = 0; i < seeds.length; i++) {
-        const sd = seeds[i];
-        const raw = (bp - sd.delay) / (1 - sd.delay);
-        if (raw <= 0) continue;
-        const lp = Math.min(1, raw * sd.speed);
-        const eased = lp < 0.5 ? 2 * lp * lp : 1 - Math.pow(-2 * lp + 2, 2) / 2;
-        const rad = eased * diag * 0.46;
-        const cx = (sd.x / 100) * cw;
-        const cy = (sd.y / 100) * ch;
-        const g = ctx.createRadialGradient(cx, cy, Math.max(0, rad * 0.45), cx, cy, Math.max(1, rad));
-        g.addColorStop(0, 'rgba(0,0,0,1)');
-        g.addColorStop(0.7, 'rgba(0,0,0,0.85)');
-        g.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(cx, cy, rad, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
-    }
-
     drawStrokesProgress(0.01);
+
+    // Sketch on canvas, then "paste" the real wallpaper with a GPU opacity fade (no per-frame CPU gradients)
+    let fading = false;
+    const finish = () => {
+      window.__AGY_REVEAL_RAF__ = null;
+      window.__AGY_REVEAL_TIMER__ = 0;
+      document.querySelectorAll('.agy-shell.agy-revealing').forEach((el) => el.classList.remove('agy-revealing'));
+      if (typeof window.__AGY_REVEAL_CLEANUP__ === 'function') {
+        try { window.__AGY_REVEAL_CLEANUP__(); } catch (e) {}
+        window.__AGY_REVEAL_CLEANUP__ = null;
+      }
+      canvas.style.transition = 'none';
+      canvas.style.opacity = '1';
+      mediaWrap.style.webkitMaskImage = 'none';
+      mediaWrap.style.maskImage = 'none';
+      layer.style.background = 'transparent';
+    };
 
     function step(now) {
       const elapsed = now - start;
       if (elapsed <= sketchDur) {
-        drawStrokesProgress(Math.min(1, elapsed / sketchDur));
-      } else {
-        const bp = Math.min(1, (elapsed - sketchDur) / bloomDur);
-        drawStrokesProgress(1);
-        if (fullCacheReady) strokes = null;
-        applySeedBloom(bp);
-      }
-      if (elapsed < sketchDur + bloomDur) {
+        const rawP = Math.min(1, elapsed / sketchDur);
+        drawStrokesProgress(1 - Math.pow(1 - rawP, 2.2));
         window.__AGY_REVEAL_RAF__ = requestAnimationFrame(step);
-      } else {
-        window.__AGY_REVEAL_RAF__ = null;
-        document.querySelectorAll('.agy-shell.agy-revealing').forEach((el) => el.classList.remove('agy-revealing'));
-        if (typeof window.__AGY_REVEAL_CLEANUP__ === 'function') {
-          try { window.__AGY_REVEAL_CLEANUP__(); } catch (e) {}
-          window.__AGY_REVEAL_CLEANUP__ = null;
-        }
-        mediaWrap.style.webkitMaskImage = 'none';
-        mediaWrap.style.maskImage = 'none';
-        layer.style.background = 'transparent';
-        if (!isVideoMode || !videoEl || !videoEl.getAttribute('data-src')) {
-          layer.classList.add('agy-bg-hidden');
-        }
+        return;
       }
+      if (fading) return;
+      fading = true;
+      drawStrokesProgress(1);
+      strokes = null;
+      canvas.style.transition = `opacity ${bloomDur}ms cubic-bezier(.22, 1, .36, 1)`;
+      canvas.style.opacity = '0';
+      // RAF handle keeps other code from hiding the canvas mid-fade
+      window.__AGY_REVEAL_RAF__ = requestAnimationFrame(() => {});
+      window.__AGY_REVEAL_TIMER__ = setTimeout(finish, bloomDur + 40);
     }
 
     window.__AGY_REVEAL_RAF__ = requestAnimationFrame(step);

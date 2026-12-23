@@ -1,9 +1,9 @@
 // Bilingual dictionary (Vietnamese / English) for Custom Theme Studio.
 window.__AGY_STUDIO_I18N__ = {
   title: ['Custom Theme Studio', 'Custom Theme Studio'],
-  tabBg: ['Nền & Preset', 'Background'],
-  tabUi: ['Giao diện Chat', 'Chat UI'],
-  tabAudio: ['Âm thanh & Hiệu ứng', 'Audio & Effects'],
+  tabBg: ['Nền', 'Backdrop'],
+  tabUi: ['Chat UI', 'Chat UI'],
+  tabAudio: ['Hiệu ứng', 'Effects'],
   tabBackup: ['Sao lưu', 'Backup'],
   unitVideo: ['Video', 'Videos'],
   unitImage: ['Ảnh', 'Images'],
@@ -22,6 +22,10 @@ window.__AGY_STUDIO_I18N__ = {
   tipDim: ['Tăng lớp phủ tối để chữ chat dễ đọc hơn (15% – 92%).', 'Darken background scrim for crisp text contrast (15% – 92%).'],
   lblLiquidGlass: ['Hiệu ứng Liquid Glass', 'Liquid Glass'],
   tipLiquidGlass: ['Kính trong suốt khúc xạ kiểu Apple cho thanh bên, thanh trên, khung nhập & chính bảng Custom Theme.', 'Apple-style refractive glass on sidebar, navbar, composer & this Studio dialog.'],
+  lblAutoTint: ['Tự phối màu theo nền', 'Auto-Tint from Background'],
+  tipAutoTint: ['Tự trích xuất tông màu chủ đạo & màu nhấn từ ảnh/video nền đang chọn để đồng bộ sidebar, khung chat và bảng Studio.', 'Extracts dominant & accent tones from the active image/video to tint sidebar, composer, and Studio live.'],
+  paletteAuto: ['Tông nền', 'Live tone'],
+  paletteOff: ['Màu preset', 'Preset tone'],
   lblLgPreview: ['Xem trước Liquid Glass', 'Liquid Glass Preview'],
   lgOn: ['Đang bật', 'Active'],
   lgOff: ['Đang tắt', 'Off'],

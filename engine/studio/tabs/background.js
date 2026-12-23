@@ -1,31 +1,36 @@
 // Background & Presets tab for Custom Theme Studio.
 window.__AGY_STUDIO_TABS__ = window.__AGY_STUDIO_TABS__ || {};
 window.__AGY_STUDIO_TABS__.bg = function renderBackgroundTab(s) {
-  const { body, t, tip, row, card, syncBadge, syncDialogGlass, deleteMedia, render, revealWhenReady, ctx, W } = s;
+  const { body, t, tip, row, card, syncBadge, syncDialogGlass, deleteMedia, render, revealWhenReady, prepareRevealVeil, ctx, W } = s;
   const { THEMES, THEME_KEYS, CHECK_SVG, escapeHtml, isSameMediaUrl, deriveMediaName, getMediaLibrary, upsertSavedMedia, getState, resolveMediaUrl, sanitizeCssUrl, applyTheme } = ctx;
   const st = getState();
-  const isVid = st.wpMode === 'video';
+  let browseMode = st.wpMode === 'video' ? 'video' : 'image';
+  const isVid = browseMode === 'video';
   const prevThumb = resolveMediaUrl(st.customWp || THEMES[st.themeName]?.wallpaper || '');
   const prevBg = prevThumb
     ? `background:url('${sanitizeCssUrl(prevThumb)}') ${THEMES[st.themeName]?.bgPosition || 'center'}/cover`
     : 'background:#161b2e';
 
   body.innerHTML = `<div class="agy-scroll">
-    ${card(escapeHtml(t('secDisplay')), t('subDisplay'),
-      row('lblBackdrop', 'tipBackdrop', `<input id="agy-wp-on" class="agy-chk" type="checkbox"${st.wpEnabled ? ' checked' : ''}>`) +
-      row('lblMode', 'tipMode', `
+    ${card('', '', `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
         <div id="agy-mode-seg" class="agy-seg">
           <button id="agy-m-img" type="button" data-mode="image" class="${!isVid ? 'on' : ''}">${escapeHtml(t('modeImage'))}</button>
           <button id="agy-m-vid" type="button" data-mode="video" class="${isVid ? 'on' : ''}">${escapeHtml(t('modeVideo'))}</button>
         </div>
-        <label class="agy-btn pri">${escapeHtml(t('btnUpload'))}<input id="agy-wp-up" type="file" accept="image/*,video/mp4,video/webm,video/quicktime,video/*" style="display:none"></label>
-        ${tip('tipUpload', 'l')}`) +
+        <div style="display:inline-flex;align-items:center;gap:6px">
+          <label class="agy-btn pri">${escapeHtml(t('btnUpload'))}<input id="agy-wp-up" type="file" accept="image/*,video/mp4,video/webm,video/quicktime,video/*" style="display:none"></label>
+          ${tip('tipUpload', 'l')}
+        </div>
+      </div>
+      <div id="agy-bg-grid" class="agy-grid"></div>`, '<span id="agy-bg-msg" class="agy-msg"></span>')}
+    ${card(escapeHtml(t('secDisplay')), t('subDisplay'),
+      row('lblBackdrop', 'tipBackdrop', `<input id="agy-wp-on" class="agy-chk" type="checkbox"${st.wpEnabled ? ' checked' : ''}>`) +
+      row('lblAutoTint', 'tipAutoTint', `<span id="agy-auto-swatches" class="agy-swatches"></span><input id="agy-autotint-on" class="agy-chk" type="checkbox"${st.autoTint ? ' checked' : ''}>`) +
       row('lblDim', 'tipDim', `<input id="agy-dim" class="agy-rng" type="range" min="15" max="92" value="${st.dimming}"><span id="agy-dim-v" class="agy-val">${st.dimming}%</span>`) +
       row('lblLiquidGlass', 'tipLiquidGlass', `<input id="agy-lg-on" class="agy-chk" type="checkbox"${st.liquidGlass ? ' checked' : ''}>`) +
       row('lblBlur', 'tipBlur', `<input id="agy-blur" class="agy-rng" type="range" min="0" max="24" value="${st.glassBlur}"><span id="agy-blur-v" class="agy-val">${st.glassBlur}px</span>`) +
-      `<div class="agy-lg-prev" style="${prevBg}"><div id="agy-lg-prev-pill" class="agy-lg-prev-pill"><span style="font-weight:600;color:#f4f4f5">${escapeHtml(t('lblLgPreview'))}</span><span id="agy-lg-prev-meta" style="font-size:11.5px;color:#cbd5e1"></span></div></div>`,
-      '<span id="agy-bg-msg" class="agy-msg"></span>')}
-    ${card('', '', '<div id="agy-bg-grid" class="agy-grid"></div>')}
+      `<div class="agy-lg-prev" style="${prevBg}"><div id="agy-lg-prev-pill" class="agy-lg-prev-pill"><span style="font-weight:600;color:#f4f4f5">${escapeHtml(t('lblLgPreview'))}</span><span id="agy-lg-prev-meta" style="font-size:11.5px;color:#cbd5e1"></span></div></div>`)}
   </div>`;
 
   const msg = body.querySelector('#agy-bg-msg');
@@ -53,10 +58,10 @@ window.__AGY_STUDIO_TABS__.bg = function renderBackgroundTab(s) {
 
   function renderBgGrid() {
     const cur = getState();
-    const vid = cur.wpMode === 'video';
+    const vid = browseMode === 'video';
     const bList = THEME_KEYS.filter((n) => Boolean(THEMES[n]?.wallpaperVideo || THEMES[n]?.mediaType === 'video') === vid);
     const sList = getMediaLibrary(vid ? 'video' : 'image');
-    const libCard = body.querySelectorAll('.agy-card')[1];
+    const libCard = body.querySelectorAll('.agy-card')[0];
     if (!libCard) return;
     libCard.querySelector('.agy-title').textContent = `${t('secLibrary')} — ${t(vid ? 'modeVideo' : 'modeImage')} (${bList.length + sList.length})`;
     libCard.querySelector('.agy-sub').textContent = t(vid ? 'subLibVid' : 'subLibImg');
@@ -64,14 +69,14 @@ window.__AGY_STUDIO_TABS__.bg = function renderBackgroundTab(s) {
     grid.innerHTML =
       bList.map((name) => {
         const th = THEMES[name];
-        const sel = name === cur.themeName && !(vid ? cur.customVideo : cur.customWp);
+        const sel = cur.wpMode === browseMode && name === cur.themeName && !(vid ? cur.customVideo : cur.customWp);
         const thumb = resolveMediaUrl(th.wallpaper);
         const bg = thumb ? `background-image:url('${sanitizeCssUrl(thumb)}');background-size:cover;background-position:${th.bgPosition || 'center'}` : `background:${th.bg || '#151925'}`;
         return `<div class="agy-item agy-preset${sel ? ' on' : ''}" data-name="${escapeHtml(name)}"><div style="height:74px;${bg};position:relative;display:flex;align-items:flex-end;padding:8px 12px"><div style="position:absolute;inset:0;background:rgba(6,8,14,.36)"></div><span style="position:relative;z-index:2;font-size:13px;font-weight:600;color:#fff">${escapeHtml(name)}</span></div><div style="padding:9px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-size:11.5px;color:#9ca3af;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(th.concept || '')}</span><div>${sel ? CHECK_SVG : ''}</div></div></div>`;
       }).join('') +
       sList.map((it) => {
         const url = resolveMediaUrl(it.url);
-        const sel = isSameMediaUrl(vid ? cur.customVideo : cur.customWp, it.url);
+        const sel = cur.wpMode === browseMode && isSameMediaUrl(vid ? cur.customVideo : cur.customWp, it.url);
         const name = it.name || deriveMediaName(it.url, t(vid ? 'savedVid' : 'savedImg'));
         const pv = vid
           ? `<video class="agy-vthumb" src="${escapeHtml(url)}#t=0.5" muted loop playsinline preload="metadata" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none"></video>`
@@ -83,16 +88,22 @@ window.__AGY_STUDIO_TABS__.bg = function renderBackgroundTab(s) {
     grid.querySelectorAll('.agy-preset').forEach((el) => {
       el.onclick = () => {
         const n = el.dataset.name;
+        const th = THEMES[n] || {};
+        const hasMedia = vid ? Boolean(th.wallpaperVideo) : Boolean(th.wallpaper);
+        if (hasMedia && typeof prepareRevealVeil === 'function') prepareRevealVeil();
         applyTheme(vid ? { themeName: n, bubbleName: n, customVideo: '', wpMode: 'video', wpEnabled: true } : { themeName: n, bubbleName: n, customWp: '', wpMode: 'image', wpEnabled: true });
         syncBadge();
         renderBgGrid();
+        if (hasMedia) revealWhenReady(vid ? 'video' : 'image');
       };
     });
     grid.querySelectorAll('.agy-saved').forEach((el) => {
       const v = el.querySelector('.agy-vthumb');
       if (v) { el.onmouseenter = () => v.play().catch(() => {}); el.onmouseleave = () => v.pause(); }
       el.onclick = () => {
+        if (typeof prepareRevealVeil === 'function') prepareRevealVeil();
         applyTheme(vid ? { wpMode: 'video', customVideo: el.dataset.url, wpEnabled: true } : { wpMode: 'image', customWp: el.dataset.url, wpEnabled: true });
+        syncBadge();
         renderBgGrid();
         revealWhenReady(vid ? 'video' : 'image');
       };
@@ -103,21 +114,19 @@ window.__AGY_STUDIO_TABS__.bg = function renderBackgroundTab(s) {
   }
 
   const switchMode = (mode) => {
-    const cur = getState();
+    browseMode = mode === 'video' ? 'video' : 'image';
     const seg = body.querySelector('#agy-mode-seg');
-    seg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.mode === mode));
+    seg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.mode === browseMode));
     W.bindSlideTrack(seg, 'wpMode', (b) => switchMode(b.dataset.mode));
-    msg.textContent = (mode === 'video' && !cur.customVideo && !THEMES[cur.themeName]?.wallpaperVideo) ? t('stHintVid') : '';
-    requestAnimationFrame(() => {
-      applyTheme({ wpMode: mode, wpEnabled: true });
-      syncBadge();
-      renderBgGrid();
-    });
+    msg.textContent = '';
+    renderBgGrid();
   };
 
   syncLgPreview(st.liquidGlass, st.glassBlur);
   renderBgGrid();
+  syncDialogGlass();
   body.querySelector('#agy-wp-on').onchange = (e) => { applyTheme({ wpEnabled: e.target.checked }); syncDialogGlass(); };
+  body.querySelector('#agy-autotint-on').onchange = (e) => { applyTheme({ autoTint: e.target.checked }); syncDialogGlass(); };
   body.querySelector('#agy-m-img').onclick = () => switchMode('image');
   body.querySelector('#agy-m-vid').onclick = () => switchMode('video');
   W.bindSlideTrack(body.querySelector('#agy-mode-seg'), 'wpMode', (b) => switchMode(b.dataset.mode));
@@ -151,6 +160,7 @@ window.__AGY_STUDIO_TABS__.bg = function renderBackgroundTab(s) {
     e.target.value = '';
     if (!url) { msg.textContent = t('stReadErr'); return; }
     const list = upsertSavedMedia(kind, { url, name: up?.name || prep.name, addedAt: Date.now() });
+    if (typeof prepareRevealVeil === 'function') prepareRevealVeil();
     applyTheme(vid ? { wpMode: 'video', customVideo: url, savedVideos: list, wpEnabled: true } : { wpMode: 'image', customWp: url, savedImages: list, wpEnabled: true });
     render();
     const m = body.querySelector('#agy-bg-msg');

@@ -200,7 +200,7 @@ pub fn build_payload(opts: &BuildOptions) -> Result<BuildReport> {
 
     let engine_dir = opts.engine_path.parent().unwrap_or_else(|| Path::new("."));
     let mut engine_src = String::new();
-    for rel in ["core/light_mode.js", "core/liquid_glass.js"] {
+    for rel in ["core/light_mode.js", "core/liquid_glass.js", "core/auto_tint.js"] {
         let p = engine_dir.join(rel);
         if p.is_file() {
             engine_src.push_str(&fs::read_to_string(&p)?);
